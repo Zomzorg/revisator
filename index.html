@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2b1d4a" />
+    <meta name="description" content="Révise en sautant par-dessus des chaussures à dents." />
+    <title>Revisator</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👟</text></svg>" />
+  </head>
+  <body>
+    <main id="app">
+      <section class="screen menu" id="screen-hero">
+        <h1>Revisator</h1>
+        <h2>Choisis ton personnage</h2>
+        <div class="heroes">
+          <button class="hero" data-hero="girl" aria-label="La fille en rose"></button>
+          <button class="hero" data-hero="boy" aria-label="Le garçon en vert"></button>
+        </div>
+      </section>
+
+      <section class="screen menu" id="screen-subject" hidden>
+        <h1>Revisator</h1>
+        <h2>Que veux-tu réviser ?</h2>
+        <div class="tiles" id="subjects"></div>
+      </section>
+
+      <section class="screen" id="screen-play" hidden>
+        <div class="stage">
+          <div id="stage"></div>
+          <div class="hud">
+            <span id="lives" role="img"></span>
+            <span id="progress"></span>
+            <span id="combo" role="img"></span>
+            <button id="mute" aria-label="Couper le son">🔊</button>
+          </div>
+          <div class="end" id="end" hidden>
+            <h2 id="end-title"></h2>
+            <p id="end-errors"></p>
+            <p id="end-combo"></p>
+            <button class="primary" id="replay">Rejouer</button>
+            <button class="link" id="change-hero">Changer de personnage</button>
+          </div>
+        </div>
+        <div class="timer"><div id="timer"></div></div>
+        <div class="panel">
+          <div class="question" aria-live="polite">
+            <p id="instruction"></p>
+            <p id="prompt"></p>
+          </div>
+          <div class="choices" id="choices"></div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
