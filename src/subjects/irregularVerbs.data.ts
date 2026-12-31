@@ -7,6 +7,10 @@ export interface Sentence {
   text: string;
   answer: string;
   traps: string[];
+  /** Verbe en français pour cette phrase ; par défaut, `fr` sans les parenthèses. */
+  fr?: string;
+  /** Autres formes correctes, acceptées au clavier. */
+  alsoAccepted?: string[];
 }
 
 export interface Verb {
@@ -19,7 +23,7 @@ export interface Verb {
   sentences: Sentence[];
 }
 
-type Phrases = { past: string; participle: string };
+type Phrases = { past: string; participle: string; pastFr?: string; participleFr?: string; pastAlso?: string[] };
 
 function verb(
   fr: string,
@@ -32,8 +36,8 @@ function verb(
   return {
     fr, base, past, participle, pastTraps, participleTraps,
     sentences: [
-      { text: phrases.past, answer: past, traps: pastTraps },
-      { text: phrases.participle, answer: participle, traps: participleTraps },
+      { text: phrases.past, answer: past, traps: pastTraps, fr: phrases.pastFr, alsoAccepted: phrases.pastAlso },
+      { text: phrases.participle, answer: participle, traps: participleTraps, fr: phrases.participleFr },
     ],
   };
 }
@@ -57,7 +61,7 @@ export const VERBS: Verb[] = [
       { text: 'I have never ____ (be) to London.', answer: 'been', traps: ['was', 'were', 'beed'] },
     ],
   },
-  verb('faire', ['do', 'did', 'done'], ['done', 'doed', 'dided'], ['did', 'doed', 'doned'], {
+  verb('faire (ses devoirs)', ['do', 'did', 'done'], ['done', 'doed', 'dided'], ['did', 'doed', 'doned'], {
     past: 'Yesterday, I ____ (do) my homework.',
     participle: 'She has already ____ (do) the dishes.',
   }),
@@ -71,6 +75,7 @@ export const VERBS: Verb[] = [
   }),
   verb('chanter', ['sing', 'sang', 'sung'], ['songed', 'singed', 'sanged'], ['sang', 'singed', 'sunged'], {
     past: 'Last night, they ____ (sing) a pirate song.',
+    pastAlso: ['sung'],
     participle: 'She has ____ (sing) this song many times.',
   }),
   sameForms('perdre', 'lose', 'lost', ['losed', 'loosed', 'losted'], {
@@ -87,9 +92,11 @@ export const VERBS: Verb[] = [
   }),
   sameForms('passer (du temps) / dépenser (de l’argent)', 'spend', 'spent', ['spended', 'spented', 'spant'], {
     past: 'Yesterday, she ____ (spend) all her money.',
+    pastFr: 'dépenser',
     participle: 'We have ____ (spend) three days here.',
+    participleFr: 'passer',
   }),
-  sameForms('gagner', 'win', 'won', ['winned', 'wan', 'wonned'], {
+  sameForms('gagner (un match)', 'win', 'won', ['winned', 'wan', 'wonned'], {
     past: 'Last Saturday, our team ____ (win) the match.',
     participle: 'Look! I have ____ (win) a prize!',
   }),

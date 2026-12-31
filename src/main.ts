@@ -2,12 +2,12 @@ import '@fontsource/pixelify-sans/400.css';
 import '@fontsource/pixelify-sans/600.css';
 import './style.css';
 import type { RunScene } from './game/RunScene';
-import { ANSWER_MS, COMBO_FOR_SHIELD, MAX_LIVES, SHIELD_MS, Session, TRACK_LENGTH } from './game/session';
+import { COMBO_FOR_SHIELD, MAX_LIVES, Session, TIMES, TRACK_LENGTH, isCorrect } from './game/session';
 import { isMuted, sfx, toggleMute, unlockAudio } from './game/sfx';
 import { drawHero, type HeroId } from './game/sprites';
 import { openStage } from './game/stage';
 import { SUBJECTS } from './subjects';
-import type { Subject } from './subjects/types';
+import type { Question, Subject } from './subjects/types';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const screens = ['screen-hero', 'screen-subject', 'screen-play'];
@@ -15,6 +15,7 @@ const show = (id: string) => screens.forEach((s) => ($(s).hidden = s !== id));
 
 let hero: HeroId = 'girl';
 let subject: Subject = SUBJECTS[0];
+let session: Session;
 let pick: ((choice: string) => void) | undefined;
 
 const shoeVariant = (position: number) => (position < 5 ? 0 : position < 10 ? 1 : 2);
@@ -52,10 +53,18 @@ function renderChoices(choices: string[]) {
       const key = document.createElement('kbd');
       key.textContent = String(i + 1);
       button.append(key, choice);
-      button.onclick = () => pick?.(choice);
+      button.onclick = () => submit(choice);
       return button;
     }),
   );
+}
+
+/** Appelé pendant le toucher du joueur : c'est le seul moment où un iPad accepte d'ouvrir le clavier. */
+function submit(choice: string) {
+  if (!pick) return;
+  if (session.typesAfter(choice)) typed.focus();
+  else typed.blur();
+  pick(choice);
 }
 
 /** Attend un clic ou la fin du compte à rebours (`null`). */
@@ -67,10 +76,19 @@ async function waitAnswer(scene: RunScene, timeout: Promise<void>): Promise<stri
   return choice;
 }
 
-function lock(answer: string | null, choice: string | null) {
+const typed = $<HTMLInputElement>('typed');
+
+function clearTyped() {
+  typed.value = '';
+  typed.className = '';
+}
+
+function lock(question: Question, choice: string | null) {
+  // Le champ reste actif : le désactiver fermerait le clavier du téléphone.
+  typed.className = choice !== null && isCorrect(question, choice) ? 'good' : 'bad';
   for (const b of buttons()) {
     b.disabled = true;
-    if (b.dataset.choice === answer) b.classList.add('good');
+    if (b.dataset.choice === question.answer) b.classList.add('good');
     else if (b.dataset.choice === choice) b.classList.add('bad');
   }
 }
@@ -80,44 +98,50 @@ async function play() {
   $('screen-play').classList.remove('over');
   $('end').hidden = true;
   const scene = await openStage($('stage'));
-  const session = new Session(subject.questions);
+  session = new Session(subject.questions);
   if (import.meta.env.DEV) Object.assign(window, { session });
   scene.reset(hero);
 
   while (!session.won && !session.lost) {
-    const { question, choices } = session.nextRound();
+    const { question, choices, input } = session.nextRound();
     renderHud(session);
     renderQuestion(question.instruction, question.prompt);
-    renderChoices(choices);
+    renderChoices(input === 'choice' ? choices : []);
+    clearTyped();
+    document.querySelector('.panel')!.classList.toggle('typing', input === 'type');
+    if (input === 'type') typed.focus();
+    else typed.blur();
 
     let choice = await waitAnswer(
       scene,
-      scene.approach(shoeVariant(session.position), ANSWER_MS, (left) => renderTimer(left, false)),
+      scene.approach(shoeVariant(session.position), TIMES[input].answer, (left) => renderTimer(left, false)),
     );
     let outcome = session.answer(choice);
 
     if (outcome === 'shield') {
       sfx.shield();
       renderHud(session);
-      renderQuestion(choice === null ? 'Trop lent ! 2e chance' : 'Raté ! 2e chance', question.prompt);
+      const miss = choice === null ? 'Trop lent !' : input === 'type' ? `« ${choice} » : raté !` : 'Raté !';
+      renderQuestion(`${miss} 2e chance`, question.prompt);
+      if (choice !== null) clearTyped();
       const tried = buttons().find((b) => b.dataset.choice === choice);
       if (tried) {
         tried.disabled = true;
         tried.classList.add('tried');
       }
       renderTimer(1, true);
-      choice = await waitAnswer(scene, scene.raiseShield(SHIELD_MS, (left) => renderTimer(left, true)));
+      choice = await waitAnswer(scene, scene.raiseShield(TIMES[input].shield, (left) => renderTimer(left, true)));
       outcome = session.answer(choice);
     }
 
     if (outcome === 'correct') {
-      lock(question.answer, null);
+      lock(question, choice);
       sfx.jump();
       if (session.combo === COMBO_FOR_SHIELD) sfx.shieldReady();
       renderHud(session);
       await scene.jumpOver();
     } else {
-      lock(question.answer, choice);
+      lock(question, choice);
       renderQuestion(choice === null ? 'Trop lent !' : 'Raté !', question.correction, true);
       await scene.kicked(session.position > 0 ? shoeVariant(session.position) : null, () => {
         sfx.kick();
@@ -126,6 +150,7 @@ async function play() {
     }
   }
 
+  typed.blur();
   if (session.won) {
     sfx.win();
     await scene.finish();
@@ -168,6 +193,29 @@ $('subjects').append(
   }),
 );
 
+// Toucher « OK » ne doit pas prendre le focus : le clavier de la tablette se refermerait.
+$('typing').querySelector('button')!.addEventListener('mousedown', (e) => e.preventDefault());
+
+$('typing').onsubmit = (e) => {
+  e.preventDefault();
+  const text = typed.value.trim();
+  if (text) submit(text);
+};
+
+typed.onfocus = () => (typed.placeholder = 'Ta réponse');
+typed.onblur = () => (typed.placeholder = 'Touche ici pour écrire');
+
+// Quand le clavier du téléphone s'ouvre, tout le jeu se réduit pour rester visible.
+const viewport = window.visualViewport;
+if (viewport) {
+  const fit = () => {
+    document.documentElement.style.setProperty('--app-height', `${viewport.height}px`);
+    scrollTo(0, 0);
+  };
+  viewport.addEventListener('resize', fit);
+  fit();
+}
+
 $('replay').onclick = () => void play();
 $('change-hero').onclick = () => show('screen-hero');
 $('mute').onclick = () => {
@@ -179,5 +227,8 @@ $('mute').onclick = () => {
 addEventListener('keydown', (e) => {
   if (e.repeat || !pick) return;
   const button = buttons()[Number(e.key) - 1];
-  if (button && !button.disabled) button.click();
+  if (!button || button.disabled) return;
+  // Sinon le chiffre s'écrirait dans le champ si la question suivante est au clavier.
+  e.preventDefault();
+  button.click();
 });

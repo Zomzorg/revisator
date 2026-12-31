@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#2b1d4a" />
     <meta name="description" content="Révise en sautant par-dessus des chaussures à dents." />
     <title>Revisator</title>
@@ -49,6 +49,11 @@
             <p id="prompt"></p>
           </div>
           <div class="choices" id="choices"></div>
+          <form id="typing">
+            <input id="typed" type="text" aria-label="Ta réponse" placeholder="Ta réponse"
+              autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" />
+            <button class="primary">OK</button>
+          </form>
         </div>
       </section>
     </main>
