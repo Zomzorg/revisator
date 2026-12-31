@@ -69,7 +69,7 @@ export const VERBS: Verb[] = [
     past: 'This morning, he ____ (drink) a glass of milk.',
     participle: 'Who has ____ (drink) my orange juice?',
   }),
-  verb('chanter', ['sing', 'sang', 'sung'], ['sung', 'singed', 'sanged'], ['sang', 'singed', 'sunged'], {
+  verb('chanter', ['sing', 'sang', 'sung'], ['songed', 'singed', 'sanged'], ['sang', 'singed', 'sunged'], {
     past: 'Last night, they ____ (sing) a pirate song.',
     participle: 'She has ____ (sing) this song many times.',
   }),
@@ -97,7 +97,7 @@ export const VERBS: Verb[] = [
     past: 'Yesterday, the pirate ____ (find) a treasure.',
     participle: 'I have ____ (find) your glasses!',
   }),
-  sameForms('tirer', 'shoot', 'shot', ['shooted', 'shotted', 'shooten'], {
+  sameForms('tirer (au canon, au but)', 'shoot', 'shot', ['shooted', 'shotted', 'shooten'], {
     past: 'A minute ago, the pirate ____ (shoot) a cannonball.',
     participle: 'The player has ____ (shoot) the ball into the goal.',
   }),
